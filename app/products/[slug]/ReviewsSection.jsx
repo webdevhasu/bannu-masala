@@ -1,7 +1,7 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faStar, faCircleCheck, faPenToSquare } from '@fortawesome/free-solid-svg-icons';
+import { faStar, faCircleCheck, faPenToSquare, faImage, faXmark } from '@fortawesome/free-solid-svg-icons';
 import styles from './page.module.css';
 
 function getInitials(name) {
@@ -23,6 +23,12 @@ export default function ReviewsSection({ productId }) {
   const [successMessage, setSuccessMessage] = useState('');
   const [visibleCount, setVisibleCount] = useState(8);
   const [showForm, setShowForm] = useState(false);
+  // Image upload state
+  const [selectedFiles, setSelectedFiles] = useState([]); // [{file, preview}]
+  const [uploadingImages, setUploadingImages] = useState(false);
+  const fileInputRef = useRef(null);
+
+  const MAX_IMAGES = 2;
 
   useEffect(() => {
     fetchReviews();
@@ -57,10 +63,31 @@ export default function ReviewsSection({ productId }) {
 
     setSubmitting(true);
     try {
+      // Step 1: upload images if any
+      let imageUrls = [];
+      if (selectedFiles.length > 0) {
+        setUploadingImages(true);
+        const fd = new FormData();
+        selectedFiles.forEach(({ file }) => fd.append('images', file));
+        const uploadRes = await fetch('/api/reviews/upload', { method: 'POST', body: fd });
+        const uploadData = await uploadRes.json();
+        setUploadingImages(false);
+        if (!uploadRes.ok) {
+          alert(uploadData.error || 'Image upload failed');
+          setSubmitting(false);
+          return;
+        }
+        imageUrls = uploadData.urls || [];
+      }
+
+      // Step 2: submit review with image URLs
       const res = await fetch('/api/reviews', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rating, comment, reviewer_name: name, name, phone, product_id: productId }),
+        body: JSON.stringify({
+          rating, comment, reviewer_name: name, name, phone,
+          product_id: productId, images: imageUrls,
+        }),
       });
 
       const result = await res.json();
@@ -69,6 +96,7 @@ export default function ReviewsSection({ productId }) {
         setName('');
         setPhone('');
         setRating(5);
+        setSelectedFiles([]);
         setSuccessMessage(
           result.verified
             ? 'Shukriya! Aapka verified review website par display ho gaya hai.'
@@ -83,7 +111,31 @@ export default function ReviewsSection({ productId }) {
       alert('Failed to submit review');
     } finally {
       setSubmitting(false);
+      setUploadingImages(false);
     }
+  };
+
+  const handleFileSelect = (e) => {
+    const files = Array.from(e.target.files || []);
+    const remaining = MAX_IMAGES - selectedFiles.length;
+    if (remaining <= 0) return;
+
+    const newFiles = files.slice(0, remaining).map((file) => ({
+      file,
+      preview: URL.createObjectURL(file),
+    }));
+    setSelectedFiles((prev) => [...prev, ...newFiles]);
+    // Reset input so same file can be re-selected if removed
+    e.target.value = '';
+  };
+
+  const removeFile = (idx) => {
+    setSelectedFiles((prev) => {
+      const updated = [...prev];
+      URL.revokeObjectURL(updated[idx].preview);
+      updated.splice(idx, 1);
+      return updated;
+    });
   };
 
   const hasReviews = reviews.length > 0;
@@ -228,8 +280,50 @@ export default function ReviewsSection({ productId }) {
               />
             </div>
 
-            <button type="submit" className={styles.submitReviewBtn} disabled={submitting}>
-              {submitting ? 'Submitting...' : 'Submit Review'}
+            {/* Image upload — max 2, low quality */}
+            <div className={styles.formGroup}>
+              <label className={styles.formLabel}>
+                Photos (Optional — max {MAX_IMAGES})
+              </label>
+              <div className={styles.reviewImageUploadRow}>
+                {selectedFiles.map((item, idx) => (
+                  <div key={idx} className={styles.reviewImgThumbWrap}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={item.preview} alt="preview" className={styles.reviewImgThumb} />
+                    <button
+                      type="button"
+                      className={styles.reviewImgRemoveBtn}
+                      onClick={() => removeFile(idx)}
+                      aria-label="Remove image"
+                    >
+                      <FontAwesomeIcon icon={faXmark} />
+                    </button>
+                  </div>
+                ))}
+                {selectedFiles.length < MAX_IMAGES && (
+                  <button
+                    type="button"
+                    className={styles.reviewImgAddBtn}
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <FontAwesomeIcon icon={faImage} />
+                    <span>Add Photo</span>
+                  </button>
+                )}
+              </div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                multiple
+                style={{ display: 'none' }}
+                onChange={handleFileSelect}
+              />
+              <p className={styles.reviewImgHint}>JPG/PNG/WEBP • Max 5MB each</p>
+            </div>
+
+            <button type="submit" className={styles.submitReviewBtn} disabled={submitting || uploadingImages}>
+              {uploadingImages ? 'Uploading photos...' : submitting ? 'Submitting...' : 'Submit Review'}
             </button>
           </form>
         </div>
@@ -289,6 +383,18 @@ export default function ReviewsSection({ productId }) {
                 </div>
 
                 <p className={styles.reviewComment}>{review.comment}</p>
+
+                {/* Review photos */}
+                {Array.isArray(review.images) && review.images.length > 0 && (
+                  <div className={styles.reviewPhotosRow}>
+                    {review.images.map((url, i) => (
+                      <a key={i} href={url} target="_blank" rel="noopener noreferrer" className={styles.reviewPhotoLink}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={url} alt={`Review photo ${i + 1}`} className={styles.reviewPhoto} loading="lazy" />
+                      </a>
+                    ))}
+                  </div>
+                )}
               </div>
             ))}
 

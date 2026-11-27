@@ -38,8 +38,13 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
+    // Ensure images column exists (safe on repeated calls via IF NOT EXISTS)
+    await sql`
+      ALTER TABLE reviews ADD COLUMN IF NOT EXISTS images text[] DEFAULT '{}'
+    `;
+
     const body = await request.json();
-    const { product_id, reviewer_name, name, rating, comment, phone } = body;
+    const { product_id, reviewer_name, name, rating, comment, phone, images } = body;
     const normalizedName = String(reviewer_name || name || '').trim();
 
     if (!normalizedName) {
@@ -77,14 +82,21 @@ export async function POST(request) {
       isVerified = purchase.length > 0;
     }
 
+    // Validate & sanitize image URLs (must be Cloudinary URLs, max 2)
+    const imageUrls = Array.isArray(images)
+      ? images
+          .filter((u) => typeof u === 'string' && u.includes('cloudinary.com'))
+          .slice(0, 2)
+      : [];
+
     await sql`
       INSERT INTO reviews (
-        product_id, reviewer_name, rating, comment, is_approved, is_verified, reviewer_phone
+        product_id, reviewer_name, rating, comment, is_approved, is_verified, reviewer_phone, images
       )
       VALUES (
         ${prodId}, ${normalizedName.slice(0, 80)}, ${numericRating},
         ${String(comment).trim().slice(0, 2000)}, true, ${isVerified},
-        ${normalizedPhone}
+        ${normalizedPhone}, ${imageUrls}
       )
     `;
 
