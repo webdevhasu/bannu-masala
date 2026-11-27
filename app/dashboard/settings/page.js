@@ -21,6 +21,7 @@ import {
   faArrowUpRightFromSquare,
   faWandMagicSparkles,
   faChartLine,
+  faTag,
 } from '@fortawesome/free-solid-svg-icons';
 import { DEFAULT_SETTINGS } from '@/lib/defaultSettings.mjs';
 import styles from './page.module.css';
@@ -34,6 +35,7 @@ const TABS = [
   { id: 'homepage', label: 'Homepage', icon: faHouse },
   { id: 'policies', label: 'Policies', icon: faFileLines },
   { id: 'pixel', label: 'Meta Pixel', icon: faChartLine },
+  { id: 'deal_popup', label: 'Deal Popup', icon: faTag },
 ];
 
 const POLICY_META = [
@@ -919,6 +921,100 @@ export default function SettingsPage() {
             </div>
 
             <SaveBar onSave={() => save('pixel')} saving={savingKey === 'pixel'} />
+          </section>
+        )}
+
+        {/* ===================== DEAL POPUP TAB ===================== */}
+        {tab === 'deal_popup' && (
+          <section className={styles.sectionCard}>
+            <div className={styles.sectionHeader}>
+              <div>
+                <h2 className={styles.sectionTitle}>Product Page Deal Upsell Popup</h2>
+                <p className={styles.sectionSubtitle}>
+                  Customize the deal popup shown on single product pages to increase Average Order Value (AOV).
+                </p>
+              </div>
+            </div>
+
+            <div className={styles.fieldGroup}>
+              <label className={styles.checkboxLabel} style={{ marginBottom: '16px' }}>
+                <input
+                  type="checkbox"
+                  className={styles.checkbox}
+                  checked={settings.deal_popup?.enabled !== false}
+                  onChange={(e) => update('deal_popup', { enabled: e.target.checked })}
+                />
+                <span>Enable Deal Upsell Popup on product pages</span>
+              </label>
+            </div>
+
+            <div className={styles.fieldGroup}>
+              <label className={styles.fieldLabel}>Popup Top Badge / Heading Text</label>
+              <input
+                type="text"
+                className={styles.fieldInput}
+                placeholder="e.g. Famous Deal • Save Money"
+                value={settings.deal_popup?.badge_text ?? ''}
+                onChange={(e) => update('deal_popup', { badge_text: e.target.value })}
+              />
+              <p className={styles.fieldHint}>
+                Popup ke upar red badge mein show hoga (saath mein automatic savings amount dikhayega).
+              </p>
+            </div>
+
+            <div className={styles.fieldGroup}>
+              <label className={styles.fieldLabel}>Inline Bar Text (below Add to Cart)</label>
+              <input
+                type="text"
+                className={styles.fieldInput}
+                placeholder="e.g. Save more with our Combo Deal:"
+                value={settings.deal_popup?.inline_text ?? ''}
+                onChange={(e) => update('deal_popup', { inline_text: e.target.value })}
+              />
+            </div>
+
+            <div className={styles.fieldGroup}>
+              <label className={styles.fieldLabel}>Claim Button Text</label>
+              <input
+                type="text"
+                className={styles.fieldInput}
+                placeholder="e.g. Claim Deal & Add to Cart"
+                value={settings.deal_popup?.button_text ?? ''}
+                onChange={(e) => update('deal_popup', { button_text: e.target.value })}
+              />
+            </div>
+
+            <div className={styles.fieldGroup}>
+              <label className={styles.fieldLabel}>Dismiss Link Text</label>
+              <input
+                type="text"
+                className={styles.fieldInput}
+                placeholder="e.g. No thanks, continue with single item"
+                value={settings.deal_popup?.dismiss_text ?? ''}
+                onChange={(e) => update('deal_popup', { dismiss_text: e.target.value })}
+              />
+            </div>
+
+            <div className={styles.fieldGroup}>
+              <label className={styles.fieldLabel}>Popup Delay (seconds)</label>
+              <input
+                type="number"
+                min="0"
+                max="30"
+                step="0.5"
+                className={styles.fieldInput}
+                style={{ maxWidth: '160px' }}
+                value={settings.deal_popup?.delay_seconds ?? 3.5}
+                onChange={(e) =>
+                  update('deal_popup', { delay_seconds: Number(e.target.value) || 0 })
+                }
+              />
+              <p className={styles.fieldHint}>
+                Product page khulne ke kitne seconds baad popup show ho (recommended: 3 to 5 seconds).
+              </p>
+            </div>
+
+            <SaveBar onSave={() => save('deal_popup')} saving={savingKey === 'deal_popup'} />
           </section>
         )}
       </div>

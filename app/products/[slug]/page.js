@@ -246,7 +246,9 @@ export default async function ProductDetailsPage({ params }) {
 
             <ProductActions product={product} storeWhatsapp={settings.store?.whatsapp} />
 
-            {upsellDeal && <DealUpsellPopup deal={upsellDeal} />}
+            {upsellDeal && (
+              <DealUpsellPopup deal={upsellDeal} popupConfig={settings.deal_popup} />
+            )}
 
             <p className={styles.description}>{product.description}</p>
 

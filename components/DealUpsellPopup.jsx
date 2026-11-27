@@ -4,30 +4,37 @@ import Link from 'next/link';
 import { useCart } from '@/components/CartContext';
 import styles from './DealUpsellPopup.module.css';
 
-export default function DealUpsellPopup({ deal }) {
+export default function DealUpsellPopup({ deal, popupConfig }) {
   const { addDealToCart } = useCart();
   const [isOpen, setIsOpen] = useState(false);
 
+  const isEnabled = popupConfig?.enabled !== false;
+  const badgeText = popupConfig?.badge_text?.trim() || 'Famous Deal • Save Money';
+  const buttonText = popupConfig?.button_text?.trim() || 'Claim Deal & Add to Cart';
+  const inlineText = popupConfig?.inline_text?.trim() || 'Save more with our Combo Deal:';
+  const dismissText = popupConfig?.dismiss_text?.trim() || 'No thanks, continue with single item';
+  const delayMs = Math.max(0, Number(popupConfig?.delay_seconds ?? 3.5) * 1000);
+
   useEffect(() => {
-    if (!deal?.id) return;
+    if (!deal?.id || !isEnabled) return;
 
     const storageKey = `bm_deal_popup_seen_${deal.id}`;
     try {
       if (sessionStorage.getItem(storageKey)) return;
     } catch {}
 
-    // Show after 3.5 seconds so customer first sees the product they landed on
+    // Show after configured delay so customer first sees the product they landed on
     const timer = setTimeout(() => {
       setIsOpen(true);
       try {
         sessionStorage.setItem(storageKey, '1');
       } catch {}
-    }, 3500);
+    }, delayMs);
 
     return () => clearTimeout(timer);
-  }, [deal?.id]);
+  }, [deal?.id, isEnabled, delayMs]);
 
-  if (!deal) return null;
+  if (!deal || !isEnabled) return null;
 
   const coverImage = deal.image || deal.items?.[0]?.product_image || '';
 
@@ -46,7 +53,7 @@ export default function DealUpsellPopup({ deal }) {
       >
         <span className={styles.inlineBadge}>🔥 DEAL</span>
         <span className={styles.inlineText}>
-          Save Rs {deal.savings.toLocaleString()} with <strong>{deal.title}</strong>
+          {inlineText} <strong>{deal.title}</strong> (Save Rs {deal.savings.toLocaleString()})
         </span>
         <span className={styles.inlineArrow}>View →</span>
       </button>
@@ -72,7 +79,7 @@ export default function DealUpsellPopup({ deal }) {
             </button>
 
             <div className={styles.topTag}>
-              🔥 SAVE RS {deal.savings.toLocaleString()} ({deal.discount_percent}% OFF)
+              🔥 {badgeText} • SAVE RS {deal.savings.toLocaleString()} ({deal.discount_percent}% OFF)
             </div>
 
             {coverImage && (
@@ -132,7 +139,7 @@ export default function DealUpsellPopup({ deal }) {
                 className={styles.claimBtn}
                 onClick={handleClaimDeal}
               >
-                Claim Deal &amp; Add to Cart
+                {buttonText}
               </button>
               <Link
                 href={`/deals/${deal.id}`}
@@ -146,7 +153,7 @@ export default function DealUpsellPopup({ deal }) {
                 className={styles.dismissBtn}
                 onClick={() => setIsOpen(false)}
               >
-                No thanks, continue with single item
+                {dismissText}
               </button>
             </div>
           </div>
