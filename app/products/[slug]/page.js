@@ -5,9 +5,11 @@ import ProductActions from './ProductActions';
 import ReviewsSection from './ReviewsSection';
 import ChatReviewsSection from '@/components/ChatReviewsSection';
 import ProductCard from '@/components/ProductCard';
+import DealUpsellPopup from '@/components/DealUpsellPopup';
 import { buildVariantsMap } from '@/lib/productVariants';
 import { getAllSettings } from '@/lib/settings';
 import { getGlobalReviewStats } from '@/lib/reviewStats';
+import { getUpsellDealForProduct } from '@/lib/deals';
 import styles from './page.module.css';
 import Link from 'next/link';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -59,7 +61,7 @@ export default async function ProductDetailsPage({ params }) {
     return [];
   })();
 
-  const [reviewStats, settings, chatReviews, globalReviews] = await Promise.all([
+  const [reviewStats, settings, chatReviews, globalReviews, upsellDeal] = await Promise.all([
     sql`
       SELECT COUNT(*)::int AS count, AVG(rating) AS average
       FROM reviews
@@ -75,6 +77,7 @@ export default async function ProductDetailsPage({ params }) {
       ORDER BY (cr.product_id = ${productData.id}) DESC, cr.sort_order ASC, cr.id DESC
     `,
     getGlobalReviewStats(),
+    getUpsellDealForProduct(productData.id),
   ]);
 
   const product = {
@@ -242,6 +245,8 @@ export default async function ProductDetailsPage({ params }) {
             </div>
 
             <ProductActions product={product} storeWhatsapp={settings.store?.whatsapp} />
+
+            {upsellDeal && <DealUpsellPopup deal={upsellDeal} />}
 
             <p className={styles.description}>{product.description}</p>
 
