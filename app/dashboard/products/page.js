@@ -38,6 +38,7 @@ export default function ProductsPage() {
     price_500g: '',
     price_1kg: '',
     custom_variants: [],
+    out_of_stock_variants: [],
     category_id: '',
     ingredients: '',
     how_to_use: '',
@@ -104,6 +105,9 @@ export default function ProductsPage() {
             ? JSON.parse(product.custom_variants)
             : product.custom_variants
           : [],
+        out_of_stock_variants: Array.isArray(product.out_of_stock_variants)
+          ? product.out_of_stock_variants
+          : [],
         category_id: product.category_id || '',
         ingredients: product.ingredients || '',
         how_to_use: product.how_to_use || '',
@@ -129,6 +133,7 @@ export default function ProductsPage() {
         price_500g: '',
         price_1kg: '',
         custom_variants: [],
+        out_of_stock_variants: [],
         category_id: '',
         ingredients: '',
         how_to_use: '',
@@ -212,6 +217,7 @@ export default function ProductsPage() {
         custom_variants: formData.custom_variants
           .filter((v) => v.label && v.price)
           .map((v) => ({ ...v, price: parseInt(v.price, 10) || 0 })),
+        out_of_stock_variants: formData.out_of_stock_variants || [],
       };
 
       if (editingId) {
@@ -700,6 +706,20 @@ export default function ProductsPage() {
                         value={formData.price_250g}
                         onChange={(e) => setFormData({ ...formData, price_250g: e.target.value })}
                       />
+                      <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginTop: '6px', fontSize: '0.8rem', color: '#b91c1c', cursor: 'pointer', fontWeight: 600 }}>
+                        <input
+                          type="checkbox"
+                          checked={(formData.out_of_stock_variants || []).includes('250g')}
+                          onChange={(e) => {
+                            const curr = formData.out_of_stock_variants || [];
+                            const next = e.target.checked
+                              ? [...new Set([...curr, '250g'])]
+                              : curr.filter((x) => x !== '250g');
+                            setFormData({ ...formData, out_of_stock_variants: next });
+                          }}
+                        />
+                        <span>Out of Stock (250g)</span>
+                      </label>
                     </div>
                     <div>
                       <label className={styles.label}>Price 500g (Rs) *</label>
@@ -712,6 +732,20 @@ export default function ProductsPage() {
                         value={formData.price_500g}
                         onChange={(e) => setFormData({ ...formData, price_500g: e.target.value })}
                       />
+                      <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginTop: '6px', fontSize: '0.8rem', color: '#b91c1c', cursor: 'pointer', fontWeight: 600 }}>
+                        <input
+                          type="checkbox"
+                          checked={(formData.out_of_stock_variants || []).includes('500g')}
+                          onChange={(e) => {
+                            const curr = formData.out_of_stock_variants || [];
+                            const next = e.target.checked
+                              ? [...new Set([...curr, '500g'])]
+                              : curr.filter((x) => x !== '500g');
+                            setFormData({ ...formData, out_of_stock_variants: next });
+                          }}
+                        />
+                        <span>Out of Stock (500g)</span>
+                      </label>
                     </div>
                     <div>
                       <label className={styles.label}>Price 1kg (Rs) *</label>
@@ -724,6 +758,20 @@ export default function ProductsPage() {
                         value={formData.price_1kg}
                         onChange={(e) => setFormData({ ...formData, price_1kg: e.target.value })}
                       />
+                      <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginTop: '6px', fontSize: '0.8rem', color: '#b91c1c', cursor: 'pointer', fontWeight: 600 }}>
+                        <input
+                          type="checkbox"
+                          checked={(formData.out_of_stock_variants || []).includes('1kg')}
+                          onChange={(e) => {
+                            const curr = formData.out_of_stock_variants || [];
+                            const next = e.target.checked
+                              ? [...new Set([...curr, '1kg'])]
+                              : curr.filter((x) => x !== '1kg');
+                            setFormData({ ...formData, out_of_stock_variants: next });
+                          }}
+                        />
+                        <span>Out of Stock (1kg)</span>
+                      </label>
                     </div>
                   </div>
                 </div>
@@ -809,7 +857,7 @@ export default function ProductsPage() {
                             type="number"
                             min="0"
                             className={styles.input}
-                            style={{ maxWidth: '180px' }}
+                            style={{ maxWidth: '150px' }}
                             value={v.price}
                             onChange={(e) => {
                               const newV = [...formData.custom_variants];
@@ -817,6 +865,26 @@ export default function ProductsPage() {
                               setFormData({ ...formData, custom_variants: newV });
                             }}
                           />
+                          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.78rem', color: '#b91c1c', whiteSpace: 'nowrap', cursor: 'pointer', fontWeight: 600 }}>
+                            <input
+                              type="checkbox"
+                              checked={Boolean(v.out_of_stock) || (formData.out_of_stock_variants || []).includes((v.label || '').trim())}
+                              onChange={(e) => {
+                                const checked = e.target.checked;
+                                const newV = [...formData.custom_variants];
+                                newV[idx] = { ...newV[idx], out_of_stock: checked };
+                                const lbl = (v.label || '').trim();
+                                const curr = formData.out_of_stock_variants || [];
+                                const nextOos = lbl
+                                  ? checked
+                                    ? [...new Set([...curr, lbl])]
+                                    : curr.filter((x) => x !== lbl)
+                                  : curr;
+                                setFormData({ ...formData, custom_variants: newV, out_of_stock_variants: nextOos });
+                              }}
+                            />
+                            <span>Out of Stock</span>
+                          </label>
                           <button
                             type="button"
                             className={styles.btnDanger}

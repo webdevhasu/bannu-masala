@@ -61,9 +61,17 @@ export async function PUT(request, props) {
       is_active,
       is_featured,
       badge,
+      out_of_stock_variants,
     } = body;
     const galleryJson = JSON.stringify(gallery || []);
     const customVariantsJson = JSON.stringify(custom_variants || []);
+    const oosVariants = Array.isArray(out_of_stock_variants)
+      ? out_of_stock_variants.map((v) => String(v).trim()).filter(Boolean)
+      : [];
+
+    await sql`
+      ALTER TABLE products ADD COLUMN IF NOT EXISTS out_of_stock_variants text[] DEFAULT '{}'
+    `;
 
     const result = await sql`
       UPDATE products
@@ -83,7 +91,8 @@ export async function PUT(request, props) {
           stock = ${parseNullableInt(stock) ?? 0},
           is_active = ${is_active !== false},
           is_featured = ${is_featured === true},
-          badge = ${badge || null}
+          badge = ${badge || null},
+          out_of_stock_variants = ${oosVariants}
       WHERE id = ${Number(id)}
       RETURNING id
     `;

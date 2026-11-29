@@ -58,15 +58,23 @@ export async function POST(request) {
       is_active,
       is_featured,
       badge,
+      out_of_stock_variants,
     } = body;
     const galleryJson = JSON.stringify(gallery || []);
     const customVariantsJson = JSON.stringify(custom_variants || []);
+    const oosVariants = Array.isArray(out_of_stock_variants)
+      ? out_of_stock_variants.map((v) => String(v).trim()).filter(Boolean)
+      : [];
+
+    await sql`
+      ALTER TABLE products ADD COLUMN IF NOT EXISTS out_of_stock_variants text[] DEFAULT '{}'
+    `;
 
     const result = await sql`
       INSERT INTO products (
         name, slug, description, image, price_250g, price_500g, price_1kg,
         gallery, custom_variants, category_id, ingredients, how_to_use, storage,
-        stock, is_active, is_featured, badge
+        stock, is_active, is_featured, badge, out_of_stock_variants
       )
       VALUES (
         ${name}, ${slug}, ${description}, ${image}, ${parseNullableInt(price_250g) || 0},
@@ -74,7 +82,7 @@ export async function POST(request) {
         ${galleryJson}, ${customVariantsJson}, ${parseNullableInt(category_id)},
         ${ingredients || null}, ${how_to_use || null}, ${storage || null},
         ${parseNullableInt(stock) ?? 100}, ${is_active !== false}, ${is_featured === true},
-        ${badge || null}
+        ${badge || null}, ${oosVariants}
       )
       RETURNING id
     `;

@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCart } from '@/components/CartContext';
 import { pixelEvents } from '@/lib/pixel';
+import { getOutOfStockVariants } from '@/lib/productVariants';
 import styles from './page.module.css';
 
 function WhatsAppIcon({ size = 20 }) {
@@ -56,9 +57,14 @@ export default function ProductActions({ product, storeWhatsapp }) {
         .filter((variant) => variant.price > 0)
     : [];
 
+  const outOfStockVariants = getOutOfStockVariants(product);
+
   const initialVariant = (() => {
-    if (variants.some((v) => v.label === '250g')) return '250g';
-    return variants[0]?.label || '250g';
+    const inStockVariant = variants.find((v) => !outOfStockVariants.includes(v.label));
+    if (variants.some((v) => v.label === '250g') && !outOfStockVariants.includes('250g')) {
+      return '250g';
+    }
+    return inStockVariant?.label || variants[0]?.label || '250g';
   })();
 
   const [qty, setQty] = useState(1);
@@ -86,7 +92,11 @@ export default function ProductActions({ product, storeWhatsapp }) {
   }, [product?.id]);
 
   const stock = product.stock === null || product.stock === undefined ? null : Number(product.stock);
-  const outOfStock = stock !== null && stock <= 0;
+  const globalOutOfStock = stock !== null && stock <= 0;
+  const isVariantOutOfStock = selectedVariant
+    ? outOfStockVariants.includes(selectedVariant.label)
+    : false;
+  const outOfStock = globalOutOfStock || isVariantOutOfStock;
   const maxQty = stock !== null && stock > 0 ? stock : null;
 
   const handleAddToCart = () => {
@@ -134,15 +144,17 @@ export default function ProductActions({ product, storeWhatsapp }) {
         <div className={styles.variants}>
           {variants.map((v) => {
             const hasDeal = deals.some((deal) => deal.variant === v.label);
+            const isOos = outOfStockVariants.includes(v.label);
             return (
               <button
                 key={v.label}
                 type="button"
-                className={`${styles.variantBtn} ${variant === v.label ? styles.activeVariant : ''}`}
+                className={`${styles.variantBtn} ${variant === v.label ? styles.activeVariant : ''} ${isOos ? styles.outOfStockVariant : ''}`}
                 onClick={() => setVariant(v.label)}
               >
-                {v.label}
-                {hasDeal && <span className={styles.dealDot} aria-label="On sale" />}
+                <span>{v.label}</span>
+                {isOos && <span className={styles.oosTag}>Out</span>}
+                {hasDeal && !isOos && <span className={styles.dealDot} aria-label="On sale" />}
               </button>
             );
           })}
@@ -166,7 +178,11 @@ export default function ProductActions({ product, storeWhatsapp }) {
         </div>
       </div>
 
-      {outOfStock ? (
+      {isVariantOutOfStock ? (
+        <p className={styles.stockNoteOut}>
+          {selectedVariant?.label} is currently out of stock — please select another weight.
+        </p>
+      ) : outOfStock ? (
         <p className={styles.stockNoteOut}>Out of stock — please check back soon.</p>
       ) : stock !== null && stock <= 10 ? (
         <p className={styles.stockNoteLow}>Only {stock} left in stock — order soon.</p>

@@ -10,9 +10,8 @@ export default function DealUpsellPopup({ deal, popupConfig }) {
 
   const isEnabled = popupConfig?.enabled !== false;
   const badgeText = popupConfig?.badge_text?.trim() || 'Famous Deal • Save Money';
-  const buttonText = popupConfig?.button_text?.trim() || 'Claim Deal & Add to Cart';
+  const buttonText = popupConfig?.button_text?.trim() || 'Claim Deal';
   const inlineText = popupConfig?.inline_text?.trim() || 'Save more with our Combo Deal:';
-  const dismissText = popupConfig?.dismiss_text?.trim() || 'No thanks, continue with single item';
   const delayMs = Math.max(0, Number(popupConfig?.delay_seconds ?? 3.5) * 1000);
 
   useEffect(() => {
@@ -23,7 +22,7 @@ export default function DealUpsellPopup({ deal, popupConfig }) {
       if (sessionStorage.getItem(storageKey)) return;
     } catch {}
 
-    // Show after configured delay so customer first sees the product they landed on
+    // Show non-blocking notification after configured delay
     const timer = setTimeout(() => {
       setIsOpen(true);
       try {
@@ -45,7 +44,7 @@ export default function DealUpsellPopup({ deal, popupConfig }) {
 
   return (
     <>
-      {/* Subtle inline pill on product page so user can reopen anytime */}
+      {/* Subtle inline pill on product page so user can open notification anytime */}
       <button
         type="button"
         className={styles.inlineTrigger}
@@ -58,67 +57,41 @@ export default function DealUpsellPopup({ deal, popupConfig }) {
         <span className={styles.inlineArrow}>View →</span>
       </button>
 
+      {/* Non-blocking floating notification card */}
       {isOpen && (
-        <div
-          className={styles.overlay}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="deal-upsell-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setIsOpen(false);
-          }}
+        <aside
+          className={styles.toast}
+          role="region"
+          aria-label="Special Deal Notification"
         >
-          <div className={styles.modal}>
+          <div className={styles.toastHeader}>
+            <span className={styles.topTag}>
+              🔥 {badgeText} • SAVE RS {deal.savings.toLocaleString()}
+            </span>
             <button
               type="button"
               className={styles.closeBtn}
               onClick={() => setIsOpen(false)}
-              aria-label="Close deal popup"
+              aria-label="Dismiss deal notification"
             >
               ×
             </button>
+          </div>
 
-            <div className={styles.topTag}>
-              🔥 {badgeText} • SAVE RS {deal.savings.toLocaleString()} ({deal.discount_percent}% OFF)
-            </div>
-
+          <div className={styles.toastBody}>
             {coverImage && (
-              <div className={styles.imageWrap}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={coverImage} alt={deal.title} className={styles.dealImage} />
-                {deal.free_delivery && (
-                  <span className={styles.freeDeliveryTag}>🚚 Free Delivery</span>
-                )}
-              </div>
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={coverImage} alt={deal.title} className={styles.thumb} />
             )}
 
-            <h3 id="deal-upsell-title" className={styles.title}>
-              {deal.title}
-            </h3>
-
-            {deal.description && (
-              <p className={styles.description}>{deal.description}</p>
-            )}
-
-            {Array.isArray(deal.items) && deal.items.length > 0 && (
-              <div className={styles.itemsList}>
-                <span className={styles.itemsHeading}>Includes in this deal:</span>
-                <ul>
-                  {deal.items.map((item) => (
-                    <li key={item.id || `${item.product_id}-${item.variant}`}>
-                      <span className={styles.checkIcon}>✓</span>
-                      <span>
-                        {item.product_name}{' '}
-                        <small className={styles.variantTag}>({item.variant})</small>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            <div className={styles.priceRow}>
-              <div>
+            <div className={styles.info}>
+              <h4 className={styles.title}>{deal.title}</h4>
+              {Array.isArray(deal.items) && deal.items.length > 0 && (
+                <p className={styles.itemsSummary}>
+                  {deal.items.map((i) => `${i.product_name} (${i.variant})`).join(' + ')}
+                </p>
+              )}
+              <div className={styles.priceRow}>
                 <span className={styles.dealPrice}>
                   Rs {deal.sale_total.toLocaleString()}
                 </span>
@@ -127,37 +100,30 @@ export default function DealUpsellPopup({ deal, popupConfig }) {
                     Rs {deal.original_total.toLocaleString()}
                   </span>
                 )}
+                {deal.free_delivery && (
+                  <span className={styles.freeTag}>Free Delivery</span>
+                )}
               </div>
-              {deal.free_delivery && !coverImage && (
-                <span className={styles.freeDeliveryInline}>🚚 Free Delivery</span>
-              )}
-            </div>
-
-            <div className={styles.ctaGroup}>
-              <button
-                type="button"
-                className={styles.claimBtn}
-                onClick={handleClaimDeal}
-              >
-                {buttonText}
-              </button>
-              <Link
-                href={`/deals/${deal.id}`}
-                className={styles.viewLink}
-                onClick={() => setIsOpen(false)}
-              >
-                View Full Deal Details
-              </Link>
-              <button
-                type="button"
-                className={styles.dismissBtn}
-                onClick={() => setIsOpen(false)}
-              >
-                {dismissText}
-              </button>
             </div>
           </div>
-        </div>
+
+          <div className={styles.actions}>
+            <button
+              type="button"
+              className={styles.claimBtn}
+              onClick={handleClaimDeal}
+            >
+              {buttonText}
+            </button>
+            <Link
+              href={`/deals/${deal.id}`}
+              className={styles.viewLink}
+              onClick={() => setIsOpen(false)}
+            >
+              Details
+            </Link>
+          </div>
+        </aside>
       )}
     </>
   );
